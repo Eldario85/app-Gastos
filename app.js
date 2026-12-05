@@ -50,6 +50,10 @@ const inputMesFiltro = document.getElementById("mes-filtro");
 const divResumenCategorias = document.getElementById("resumen-categorias");
 const inputSueldo = document.getElementById("sueldo-input");
 const btnSueldo = document.getElementById("btn-guardar-sueldo");
+const inputExtraMonto = document.getElementById("extra-monto");
+const inputExtraDesc = document.getElementById("extra-desc");
+const btnGuardarExtra = document.getElementById("btn-guardar-extra");
+const txtTotalExtras = document.getElementById("total-extras");
 const elementoSaldo = document.getElementById("saldo-disponible");
 const btnModoOscuro = document.getElementById("btn-modo-oscuro");
 const btnExportar = document.getElementById("btn-exportar");
@@ -125,6 +129,34 @@ btnSueldo.addEventListener("click", async () => {
   }
 });
 
+// --- GUARDAR INGRESO EXTRA ---
+btnGuardarExtra.addEventListener("click", async () => {
+  const monto = parseFloat(inputExtraMonto.value);
+  const descripcion = inputExtraDesc.value || "Ingreso extra";
+  const mesSeleccionado = inputMesFiltro.value;
+
+  if (!isNaN(monto) && monto > 0 && mesSeleccionado && usuarioActual) {
+    try {
+      await addDoc(collection(db, "ingresos_extras"), {
+        mes: mesSeleccionado,
+        monto: monto,
+        descripcion: descripcion,
+        autorId: usuarioActual.uid,
+        fechaCreacion: new Date(),
+      });
+      inputExtraMonto.value = "";
+      inputExtraDesc.value = "";
+      alert("Ingreso extra guardado.");
+      cargarGastosDesdeFirebase();
+    } catch (error) {
+      console.error("Error al guardar ingreso extra:", error);
+      alert("Hubo un problema al guardar el ingreso.");
+    }
+  } else {
+    alert("Por favor, ingresa un monto válido.");
+  }
+});
+
 // --- GUARDAR O ACTUALIZAR GASTO ---
 formulario.addEventListener("submit", async function (evento) {
   evento.preventDefault();
@@ -187,6 +219,12 @@ async function cargarGastosDesdeFirebase() {
     );
     const todosLosSueldos = await getDocs(consultaSueldos);
 
+    const consultaExtras = query(
+      collection(db, "ingresos_extras"),
+      where("autorId", "==", usuarioActual.uid),
+    );
+    const todosLosExtras = await getDocs(consultaExtras);
+
     // 1. FILTRAMOS SUELDOS DUPLICADOS
 // 1. FILTRAMOS SUELDOS DUPLICADOS (Asegurando que quede el más nuevo)
     let sueldosPorMes = {};
@@ -213,6 +251,17 @@ async function cargarGastosDesdeFirebase() {
     for (const mes in sueldosPorMes) {
       if (mes < mesActual) {
         ingresosHistoricos += sueldosPorMes[mes];
+        // SUMAMOS INGRESOS EXTRAS (HISTÓRICOS Y DEL MES ACTUAL)
+    let extrasMesActual = 0;
+    todosLosExtras.forEach((doc) => {
+      const e = doc.data();
+      const montoExtra = Number(e.monto) || 0;
+      if (e.mes === mesActual) {
+        extrasMesActual += montoExtra;
+      } else if (e.mes && e.mes < mesActual) {
+        ingresosHistoricos += montoExtra; // Se suma al arrastre para meses futuros
+      }
+    });
       }
     }
 
@@ -288,7 +337,8 @@ async function cargarGastosDesdeFirebase() {
     });
 
     inputSueldo.value = sueldoMesActual;
-    const saldoFinal = saldoAnterior + sueldoMesActual - totalGastosMesActual;
+    const saldoFinal = saldoAnterior + sueldoMesActual + extrasMesActual - totalGastosMesActual;
+    if (txtTotalExtras) txtTotalExtras.innerText = `$${formatearNumeroLocal(extrasMesActual)}`;
 
     elementoSaldo.innerHTML = `
       <small style="display:block; font-size:12px; color: #555;">Saldo Anterior (Arrastre): $${formatearNumeroLocal(saldoAnterior)}</small>
