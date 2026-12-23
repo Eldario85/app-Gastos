@@ -252,19 +252,19 @@ async function cargarGastosDesdeFirebase() {
     for (const mes in sueldosPorMes) {
       if (mes < mesActual) {
         ingresosHistoricos += sueldosPorMes[mes];
-        // SUMAMOS INGRESOS EXTRAS (HISTÓRICOS Y DEL MES ACTUAL)
-        let extrasMesActual = 0;
-        todosLosExtras.forEach((doc) => {
-          const e = doc.data();
-          const montoExtra = Number(e.monto) || 0;
-          if (e.mes === mesActual) {
-            extrasMesActual += montoExtra;
-          } else if (e.mes && e.mes < mesActual) {
-            ingresosHistoricos += montoExtra; // Se suma al arrastre para meses futuros
-          }
-        });
       }
     }
+    // SUMAMOS INGRESOS EXTRAS (HISTÓRICOS Y DEL MES ACTUAL)
+    let extrasMesActual = 0;
+    todosLosExtras.forEach((doc) => {
+      const e = doc.data();
+      const montoExtra = Number(e.monto) || 0;
+      if (e.mes === mesActual) {
+        extrasMesActual += montoExtra;
+      } else if (e.mes && e.mes < mesActual) {
+        ingresosHistoricos += montoExtra; // Se suma al arrastre para meses futuros
+      }
+    });
 
     // 3. RECUPERADO: SUMAMOS TODOS LOS GASTOS HISTÓRICOS ANTES DE ESTE MES
     let gastosHistoricos = 0;
