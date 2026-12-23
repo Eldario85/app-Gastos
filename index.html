@@ -68,6 +68,7 @@
         <!-- NUEVO: INGRESOS EXTRAS -->
         <div class="seccion-ingreso">
           <label for="extra-monto">Ingresos Extras:</label>
+          <<<<<<< HEAD
           <div class="input-grupo" style="flex-direction: column">
             <input
               type="number"
@@ -93,6 +94,33 @@
               >$0</span
             >
           </p>
+          =======
+          <div class="input-grupo" style="flex-direction: column">
+            <input
+              type="number"
+              id="extra-monto"
+              placeholder="Monto extra (Ej: 25000)"
+            />
+            <input
+              type="text"
+              id="extra-desc"
+              placeholder="Motivo (Ej: Aguinaldo, venta...)"
+            />
+            <button id="btn-guardar-extra" style="background-color: #27ae60">
+              + Agregar Ingreso
+            </button>
+          </div>
+        </div>
+
+        <div class="resumen">
+          <h2>Saldo: <span id="saldo-disponible">$0</span></h2>
+          <p>
+            Ingresos Extras:
+            <span id="total-extras" style="color: #27ae60; font-weight: bold"
+              >$0</span
+            >
+          </p>
+          >>>>>>> 3e44c1e18d1472db7b25ce79338986b6b1ed466f
           <p>Gastado: <span id="total-mesgasto">$0</span></p>
         </div>
 
