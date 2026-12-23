@@ -54,6 +54,10 @@ const elementoSaldo = document.getElementById("saldo-disponible");
 const btnModoOscuro = document.getElementById("btn-modo-oscuro");
 const btnExportar = document.getElementById("btn-exportar");
 const elementoSaludo = document.getElementById("saludo-usuario");
+const inputExtraMonto = document.getElementById("extra-monto");
+const inputExtraDesc = document.getElementById("extra-desc");
+const btnGuardarExtra = document.getElementById("btn-guardar-extra");
+const txtTotalExtras = document.getElementById("total-extras");
 // Variables de Estado
 let usuarioActual = null;
 let graficoVisual = null;
@@ -125,6 +129,34 @@ btnSueldo.addEventListener("click", async () => {
   }
 });
 
+// --- GUARDAR INGRESO EXTRA ---
+btnGuardarExtra.addEventListener("click", async () => {
+  const monto = parseFloat(inputExtraMonto.value);
+  const descripcion = inputExtraDesc.value || "Ingreso extra";
+  const mesSeleccionado = inputMesFiltro.value;
+
+  if (!isNaN(monto) && monto > 0 && mesSeleccionado && usuarioActual) {
+    try {
+      await addDoc(collection(db, "ingresos_extras"), {
+        mes: mesSeleccionado,
+        monto: monto,
+        descripcion: descripcion,
+        autorId: usuarioActual.uid,
+        fechaCreacion: new Date(),
+      });
+      inputExtraMonto.value = "";
+      inputExtraDesc.value = "";
+      alert("Ingreso extra guardado.");
+      cargarGastosDesdeFirebase();
+    } catch (error) {
+      console.error("Error al guardar ingreso extra:", error);
+      alert("Hubo un problema al guardar el ingreso.");
+    }
+  } else {
+    alert("Por favor, ingresa un monto válido.");
+  }
+});
+
 // --- GUARDAR O ACTUALIZAR GASTO ---
 formulario.addEventListener("submit", async function (evento) {
   evento.preventDefault();
@@ -188,7 +220,7 @@ async function cargarGastosDesdeFirebase() {
     const todosLosSueldos = await getDocs(consultaSueldos);
 
     // 1. FILTRAMOS SUELDOS DUPLICADOS
-// 1. FILTRAMOS SUELDOS DUPLICADOS (Asegurando que quede el más nuevo)
+    // 1. FILTRAMOS SUELDOS DUPLICADOS (Asegurando que quede el más nuevo)
     let sueldosPorMes = {};
     let tiemposSueldos = {}; // Memoria para saber qué tan nuevo es el sueldo guardado
 
@@ -215,6 +247,19 @@ async function cargarGastosDesdeFirebase() {
         ingresosHistoricos += sueldosPorMes[mes];
       }
     }
+
+    const todosLosExtras = await getDocs(consultaExtras);
+
+    let extrasMesActual = 0;
+    todosLosExtras.forEach((doc) => {
+      const e = doc.data();
+      const montoExtra = Number(e.monto) || 0;
+      if (e.mes === mesActual) {
+        extrasMesActual += montoExtra;
+      } else if (e.mes && e.mes < mesActual) {
+        ingresosHistoricos += montoExtra;
+      }
+    });
 
     // 3. RECUPERADO: SUMAMOS TODOS LOS GASTOS HISTÓRICOS ANTES DE ESTE MES
     let gastosHistoricos = 0;
