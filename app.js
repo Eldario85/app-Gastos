@@ -15,6 +15,7 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signOut,
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 // Configuración de Firebase
@@ -36,6 +37,7 @@ const provider = new GoogleAuthProvider();
 const seccionLogin = document.getElementById("pantalla-login");
 const seccionApp = document.getElementById("app-principal");
 const btnIngresar = document.getElementById("btn-ingresar-google");
+const btnCerrarSesion = document.getElementById("btn-cerrar-sesion");
 
 const formulario = document.getElementById("formulario-gastos");
 const inputMonto = document.getElementById("monto");
@@ -92,6 +94,15 @@ btnIngresar.addEventListener("click", function () {
   signInWithPopup(auth, provider).catch((error) =>
     alert("Hubo un error: " + error.message),
   );
+});
+
+btnCerrarSesion.addEventListener("click", () => {
+  if (confirm("¿Querés cerrar sesión?")) {
+    signOut(auth).catch((error) => {
+      console.error("Error al cerrar sesión:", error);
+      alert("Hubo un problema al intentar salir.");
+    });
+  }
 });
 
 onAuthStateChanged(auth, (user) => {
